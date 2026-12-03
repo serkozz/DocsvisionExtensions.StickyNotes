@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Controls>
+    <Control Name="StickyNotesControl" DisplayName="StickyNotesControl">
+        <Properties>
+            <Property Type="Name"/>
+            <Property Type="Visibility"/>
+        </Properties>
+    </Control>
+</Controls>
