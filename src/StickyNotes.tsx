@@ -649,14 +649,30 @@ async function deletePageNotes(url: string): Promise<void> {
 const STICKY_CSS_BASE = `
 .sticky-note,
 .sticky-note *,
+.sticky-note *::before,
+.sticky-note *::after,
 .sticky-notes-trigger,
-.sticky-notes-trigger * {
+.sticky-notes-trigger *,
+.sticky-notes-trigger *::before,
+.sticky-notes-trigger *::after,
+.sticky-notes-help-overlay,
+.sticky-notes-help-overlay *,
+.sticky-notes-help-overlay *::before,
+.sticky-notes-help-overlay *::after,
+.sticky-notes-toast,
+.sticky-notes-toast *,
+.sticky-notes-warning,
+.sticky-notes-warning * {
   box-sizing: border-box;
 }
 
 .sticky-icon {
   display: block;
   flex-shrink: 0;
+}
+
+.sticky-notes-file-input {
+  display: none !important;
 }
 
 .sticky-notes-trigger-wrap {
@@ -667,7 +683,7 @@ const STICKY_CSS_BASE = `
   align-items: center;
   gap: 8px;
 }
-.sticky-notes-trigger {
+.sticky-notes-trigger-wrap .sticky-notes-trigger {
   position: relative;
   display: flex;
   align-items: center;
@@ -683,19 +699,16 @@ const STICKY_CSS_BASE = `
   cursor: pointer;
   line-height: 1;
   transition: color 0.15s, border-color 0.15s;
+  -webkit-appearance: none;
+  appearance: none;
 }
-.sticky-notes-trigger:hover {
+.sticky-notes-trigger-wrap .sticky-notes-trigger:hover {
   border-color: #3b82f6;
   color: #93c5fd;
 }
-.sticky-notes-trigger:disabled {
+.sticky-notes-trigger-wrap .sticky-notes-trigger:disabled {
   opacity: 0.6;
   cursor: default;
-}
-.sticky-notes-trigger svg {
-  width: 24px;
-  height: 24px;
-  display: block;
 }
 .sticky-notes-trigger-count {
   position: absolute;
@@ -713,7 +726,7 @@ const STICKY_CSS_BASE = `
   font-size: 10px;
   font-weight: 700;
 }
-.sticky-notes-clear {
+.sticky-notes-trigger-wrap .sticky-notes-clear {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -733,6 +746,8 @@ const STICKY_CSS_BASE = `
   transform: translateY(4px) scale(0.9);
   pointer-events: none;
   transition: opacity 0.15s, transform 0.15s, color 0.15s, border-color 0.15s, visibility 0.15s;
+  -webkit-appearance: none;
+  appearance: none;
 }
 .sticky-notes-trigger-wrap:hover .sticky-notes-clear,
 .sticky-notes-trigger-wrap:hover .sticky-notes-utility,
@@ -743,7 +758,7 @@ const STICKY_CSS_BASE = `
   transform: none;
   pointer-events: auto;
 }
-.sticky-notes-utility {
+.sticky-notes-trigger-wrap .sticky-notes-utility {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -763,26 +778,25 @@ const STICKY_CSS_BASE = `
   transform: translateY(4px) scale(0.9);
   pointer-events: none;
   transition: opacity 0.15s, transform 0.15s, color 0.15s, border-color 0.15s, visibility 0.15s;
+  -webkit-appearance: none;
+  appearance: none;
 }
-.sticky-notes-utility:hover {
+.sticky-notes-trigger-wrap .sticky-notes-utility:hover {
   border-color: #3b82f6;
   color: #bfdbfe;
 }
-.sticky-notes-utility input {
-  display: none;
-}
-.sticky-notes-clear:hover {
+.sticky-notes-trigger-wrap .sticky-notes-clear:hover {
   border-color: #f43f5e;
   color: #fda4af;
 }
-.sticky-notes-clear.is-confirming {
+.sticky-notes-trigger-wrap .sticky-notes-clear.sticky-is-confirming {
   border-color: #f43f5e;
   background: #be123c;
   color: #ffffff;
 }
 @media (hover: none) {
-  .sticky-notes-clear,
-  .sticky-notes-utility {
+  .sticky-notes-trigger-wrap .sticky-notes-clear,
+  .sticky-notes-trigger-wrap .sticky-notes-utility {
     opacity: 1;
     visibility: visible;
     transform: none;
@@ -819,7 +833,7 @@ const STICKY_CSS_BASE = `
   font-size: 12px;
   line-height: 1.4;
 }
-.sticky-notes-toast.is-error {
+.sticky-notes-toast.sticky-is-error {
   border-color: #fecaca;
   background: #fef2f2;
   color: #991b1b;
@@ -860,7 +874,7 @@ const STICKY_CSS_BASE = `
   font-weight: 600;
   color: #18181b;
 }
-.sticky-notes-help-close {
+.sticky-notes-help-overlay .sticky-notes-help-close {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
@@ -875,19 +889,21 @@ const STICKY_CSS_BASE = `
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
 }
-.sticky-notes-help-close:hover {
+.sticky-notes-help-overlay .sticky-notes-help-close:hover {
   background: #f4f4f5;
   color: #18181b;
 }
-.sticky-notes-help-body p {
+.sticky-notes-help-section {
   margin: 0 0 6px;
 }
-.sticky-notes-help-body ul {
+.sticky-notes-help-list {
   margin: 0 0 14px;
   padding-left: 20px;
 }
-.sticky-notes-help-body li + li {
+.sticky-notes-help-list > * + * {
   margin-top: 4px;
 }
 .sticky-notes-help-warning {
@@ -907,13 +923,16 @@ const STICKY_CSS_BASE = `
   gap: 8px;
   margin-top: 16px;
 }
-.sticky-notes-confirm-actions button {
+.sticky-notes-confirm-cancel,
+.sticky-notes-confirm-primary {
   padding: 8px 14px;
   border-radius: 8px;
   font: inherit;
   font-size: 13px;
   line-height: 1.2;
   cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
 }
 .sticky-notes-confirm-cancel {
   border: 1px solid #d4d4d8;
@@ -959,21 +978,21 @@ const STICKY_CSS_BASE = `
   transform: rotate(var(--sticky-tilt, 0deg));
   transform-origin: top left;
 }
-.sticky-note.is-collapsed {
+.sticky-note.sticky-is-collapsed {
   min-width: 0;
   min-height: 0;
   padding: 4px 6px;
   transform: rotate(var(--sticky-tilt, 0deg)) scale(0.8);
   transform-origin: top left;
 }
-.sticky-note.is-collapsed .sticky-note-header {
+.sticky-note.sticky-is-collapsed .sticky-note-header {
   margin-bottom: 0;
 }
-.sticky-note.is-collapsed .sticky-note-body,
-.sticky-note.is-collapsed .sticky-note-resize {
+.sticky-note.sticky-is-collapsed .sticky-note-body,
+.sticky-note.sticky-is-collapsed .sticky-note-resize {
   display: none;
 }
-.sticky-note-header {
+.sticky-note .sticky-note-header {
   display: flex;
   align-items: center;
   gap: 4px;
@@ -982,19 +1001,19 @@ const STICKY_CSS_BASE = `
   touch-action: none;
   user-select: none;
 }
-.sticky-note-header:active {
+.sticky-note .sticky-note-header:active {
   cursor: grabbing;
 }
-.sticky-note-grip {
+.sticky-note .sticky-note-grip {
   flex-shrink: 0;
   color: rgba(90, 70, 10, 0.45);
   font-size: 14px;
   line-height: 1;
   pointer-events: none;
 }
-.sticky-note-name,
-.sticky-note-name-text {
-  flex: 1;
+.sticky-note .sticky-note-name,
+.sticky-note .sticky-note-name-text {
+  flex: 1 1 auto;
   min-width: 0;
   padding: 2px 4px;
   border: none;
@@ -1006,25 +1025,29 @@ const STICKY_CSS_BASE = `
   font-weight: 700;
   line-height: 28px;
   outline: none;
+  -webkit-appearance: none;
+  appearance: none;
 }
-.sticky-note-name-text {
+.sticky-note .sticky-note-name-text {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: grab;
 }
-.sticky-note-name {
+.sticky-note .sticky-note-name {
   cursor: text;
 }
-.sticky-note-name:focus {
+.sticky-note .sticky-note-name:focus {
   border-bottom-color: #b58b00;
 }
-.sticky-note-action {
-  flex-shrink: 0;
+.sticky-note .sticky-note-action {
+  flex: 0 0 22px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 22px;
+  min-width: 22px;
+  max-width: 22px;
   height: 22px;
   padding: 0;
   border: none;
@@ -1035,36 +1058,60 @@ const STICKY_CSS_BASE = `
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
 }
-.sticky-note-action:hover {
+.sticky-note .sticky-note-action:hover {
   background: rgba(120, 100, 20, 0.15);
 }
-.sticky-note-color {
-  flex-shrink: 0;
+.sticky-note .sticky-note-color-wrap {
+  position: relative;
+  flex: 0 0 22px;
   width: 22px;
+  min-width: 22px;
+  max-width: 22px;
   height: 22px;
-  padding: 0;
+  min-height: 22px;
+  max-height: 22px;
   border: 1px solid rgba(90, 70, 10, 0.35);
   border-radius: 6px;
   background: transparent;
+  overflow: hidden;
   cursor: pointer;
 }
-.sticky-note-color::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-.sticky-note-color::-webkit-color-swatch {
-  border: none;
+.sticky-note .sticky-note-color-swatch {
+  position: absolute;
+  inset: 0;
+  display: block;
   border-radius: 5px;
+  pointer-events: none;
 }
-.sticky-note-action.is-danger:hover {
+.sticky-note .sticky-note-color {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.sticky-note .sticky-note-color-wrap:focus-within {
+  outline: 2px solid #b58b00;
+  outline-offset: 1px;
+}
+.sticky-note .sticky-note-action.sticky-is-danger:hover {
   background: rgba(180, 40, 40, 0.15);
   color: #9c1c1c;
 }
-.sticky-note-menu-wrap {
+.sticky-note .sticky-note-menu-wrap {
   position: relative;
   flex-shrink: 0;
 }
-.sticky-note-menu {
+.sticky-note .sticky-note-menu {
   position: absolute;
   top: calc(100% + 4px);
   right: 0;
@@ -1079,7 +1126,7 @@ const STICKY_CSS_BASE = `
   font-size: 13px;
   line-height: 1.3;
 }
-.sticky-note-menu-item {
+.sticky-note .sticky-note-menu-item {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1093,14 +1140,16 @@ const STICKY_CSS_BASE = `
   text-align: left;
   cursor: pointer;
   white-space: nowrap;
+  -webkit-appearance: none;
+  appearance: none;
 }
-.sticky-note-menu-item:hover {
+.sticky-note .sticky-note-menu-item:hover {
   background: #262626;
 }
 `
 
 const STICKY_CSS_BODY = `
-.sticky-note-body {
+.sticky-note .sticky-note-body {
   flex: 1;
   min-height: 0;
   display: flex;
@@ -1108,7 +1157,7 @@ const STICKY_CSS_BODY = `
   gap: 6px;
   overflow: auto;
 }
-.sticky-note-text {
+.sticky-note .sticky-note-text {
   flex: 1;
   min-height: 84px;
   padding: 0 4px;
@@ -1119,66 +1168,71 @@ const STICKY_CSS_BODY = `
   line-height: 28px;
   resize: none;
   outline: none;
+  -webkit-appearance: none;
+  appearance: none;
 }
-.sticky-note-text::placeholder {
+.sticky-note .sticky-note-text::placeholder {
   color: rgba(70, 55, 10, 0.45);
 }
-.sticky-note-attachment {
+.sticky-note .sticky-note-attachment {
   position: relative;
   padding: 4px;
   border: 1px solid rgba(120, 100, 20, 0.25);
   border-radius: 8px;
   background: rgba(255, 255, 255, 0.35);
 }
-.sticky-note-attachment img {
+.sticky-note .sticky-note-attachment-image {
   display: block;
   max-width: 100%;
   max-height: 180px;
   margin: 0 auto;
   object-fit: contain;
 }
-.sticky-note-attachment audio {
+.sticky-note .sticky-note-attachment-audio {
+  display: block;
   width: 100%;
+  max-width: 100%;
 }
-.sticky-note-attachment-file {
+.sticky-note .sticky-note-attachment-file {
   display: flex;
   align-items: center;
   gap: 6px;
   padding: 4px 22px 4px 2px;
   color: #4a3d0f;
+  font: inherit;
   font-size: 12px;
   line-height: 18px;
   text-decoration: none;
 }
-.sticky-note-attachment-file:hover {
+.sticky-note .sticky-note-attachment-file:hover {
   text-decoration: underline;
 }
-.sticky-note-attachment-file-icon {
+.sticky-note .sticky-note-attachment-file-icon {
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   font-size: 16px;
   line-height: 1;
 }
-.sticky-note-attachment-file-name {
+.sticky-note .sticky-note-attachment-file-name {
   min-width: 0;
   flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.sticky-note-attachment-file-size {
+.sticky-note .sticky-note-attachment-file-size {
   flex-shrink: 0;
   color: rgba(70, 55, 10, 0.6);
   font-size: 11px;
 }
-.sticky-note-error {
+.sticky-note .sticky-note-error {
   margin: 4px 0 0;
   color: #9c1c1c;
   font-size: 11px;
   line-height: 16px;
 }
-.sticky-note-attachment-remove {
+.sticky-note .sticky-note-attachment-remove {
   position: absolute;
   top: 4px;
   right: 4px;
@@ -1196,17 +1250,20 @@ const STICKY_CSS_BODY = `
   font-size: 12px;
   line-height: 1;
   cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
 }
-.sticky-note-attachment-remove:hover {
+.sticky-note .sticky-note-attachment-remove:hover {
   background: rgba(0, 0, 0, 0.75);
 }
-.sticky-note-tools {
+.sticky-note .sticky-note-tools {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 4px;
   margin-top: 4px;
 }
-.sticky-note-tool {
+.sticky-note .sticky-note-tool {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1220,13 +1277,10 @@ const STICKY_CSS_BODY = `
   line-height: 22px;
   cursor: pointer;
 }
-.sticky-note-tool:hover {
+.sticky-note .sticky-note-tool:hover {
   background: rgba(255, 255, 255, 0.7);
 }
-.sticky-note-tool input {
-  display: none;
-}
-.sticky-note-resize {
+.sticky-note .sticky-note-resize {
   position: absolute;
   right: 0;
   bottom: 0;
@@ -1235,7 +1289,7 @@ const STICKY_CSS_BODY = `
   cursor: nwse-resize;
   touch-action: none;
 }
-.sticky-note-resize::after {
+.sticky-note .sticky-note-resize::after {
   content: '';
   position: absolute;
   right: 4px;
@@ -1259,6 +1313,7 @@ function StickyIcon({
   return (
     <svg
       className="sticky-icon"
+      style={{ display: 'block', width: size, height: size }}
       viewBox="0 0 24 24"
       width={size}
       height={size}
@@ -1512,10 +1567,15 @@ function StickyAttachment({
           </span>
         </a>
       ) : item.kind === 'image' ? (
-        <img ref={imageRef} alt={item.name} />
+        <img
+          ref={imageRef}
+          className="sticky-note-attachment-image"
+          alt={item.name}
+        />
       ) : (
         <audio
           ref={audioRef}
+          className="sticky-note-attachment-audio"
           controls
           preload="metadata"
           aria-label={item.name}
@@ -1814,7 +1874,7 @@ const StickyNoteCard = React.memo(function StickyNoteCard({
   return (
     <div
       ref={noteRef}
-      className={`sticky-note${collapsed ? ' is-collapsed' : ''}`}
+      className={`sticky-note${collapsed ? ' sticky-is-collapsed' : ''}`}
       style={cardStyle}
       onPointerDown={() => onFocus(note.id)}
     >
@@ -1862,14 +1922,23 @@ const StickyNoteCard = React.memo(function StickyNoteCard({
             <IconChevronDown size={15} />
           )}
         </button>
-        <input
-          type="color"
-          className="sticky-note-color"
-          value={note.color ?? paper}
-          onChange={(event) => onChange(note.id, { color: event.target.value })}
-          title="Цвет записки"
-          aria-label="Цвет записки"
-        />
+        <span className="sticky-note-color-wrap">
+          <span
+            className="sticky-note-color-swatch"
+            style={{ backgroundColor: note.color ?? paper }}
+            aria-hidden="true"
+          />
+          <input
+            type="color"
+            className="sticky-note-color"
+            value={note.color ?? paper}
+            onChange={(event) =>
+              onChange(note.id, { color: event.target.value })
+            }
+            title="Цвет записки"
+            aria-label="Цвет записки"
+          />
+        </span>
         {!editingName && (
           <button
             type="button"
@@ -1916,7 +1985,7 @@ const StickyNoteCard = React.memo(function StickyNoteCard({
         </div>
         <button
           type="button"
-          className="sticky-note-action is-danger"
+          className="sticky-note-action sticky-is-danger"
           onClick={requestDelete}
           title={confirmDelete ? 'Подтвердить удаление' : 'Удалить записку'}
           aria-label={
@@ -1935,7 +2004,7 @@ const StickyNoteCard = React.memo(function StickyNoteCard({
           className="sticky-note-text"
           value={textContent ? textContent.text : ''}
           onChange={(event) => handleTextChange(event.target.value)}
-          placeholder="Напишите что-нибудь от руки…"
+          placeholder="Содержимое заметки"
           spellCheck
         />
         {files.map((item) => (
@@ -1953,6 +2022,7 @@ const StickyNoteCard = React.memo(function StickyNoteCard({
             <IconImage size={14} />
             Изображение
             <input
+              className="sticky-notes-file-input"
               type="file"
               accept="image/*"
               onChange={(event) => handleFile(event, 'image')}
@@ -1965,6 +2035,7 @@ const StickyNoteCard = React.memo(function StickyNoteCard({
             <IconAudio size={14} />
             Аудио
             <input
+              className="sticky-notes-file-input"
               type="file"
               accept="audio/*"
               onChange={(event) => handleFile(event, 'audio')}
@@ -1977,6 +2048,7 @@ const StickyNoteCard = React.memo(function StickyNoteCard({
             <IconArchive size={14} />
             Архив
             <input
+              className="sticky-notes-file-input"
               type="file"
               accept=".zip,.rar,.7z,.tar,.gz,.tgz,.bz2,.xz"
               onChange={(event) => handleFile(event, 'archive')}
@@ -2002,7 +2074,7 @@ const StickyNoteCard = React.memo(function StickyNoteCard({
 })
 
 export default function StickyNotes({
-  position = { bottom: 24, right: 24 },
+  position = { bottom: 24, right: 100 },
 }: {
   position?: StickyNotesPosition
 }) {
@@ -2385,6 +2457,7 @@ export default function StickyNotes({
         >
           <IconImportAll size={20} />
           <input
+            className="sticky-notes-file-input"
             type="file"
             accept=".zip,application/zip"
             onChange={handleImportSite}
@@ -2406,6 +2479,7 @@ export default function StickyNotes({
         >
           <IconImportNote size={20} />
           <input
+            className="sticky-notes-file-input"
             type="file"
             accept=".zip,application/zip"
             onChange={handleImport}
@@ -2415,7 +2489,7 @@ export default function StickyNotes({
           <button
             type="button"
             className={`sticky-notes-clear${
-              confirmClearAll ? ' is-confirming' : ''
+              confirmClearAll ? ' sticky-is-confirming' : ''
             }`}
             onClick={requestClearAll}
             title={
@@ -2489,10 +2563,10 @@ export default function StickyNotes({
               </button>
             </div>
             <div className="sticky-notes-help-body">
-              <p>
+              <p className="sticky-notes-help-section">
                 <strong>Как пользоваться</strong>
               </p>
-              <ul>
+              <ul className="sticky-notes-help-list">
                 <li>Круглая кнопка с заметкой создаёт новую записку.</li>
                 <li>Перетаскивайте записку за заголовок или булавку.</li>
                 <li>Размер меняется за правый нижний угол.</li>
@@ -2529,10 +2603,10 @@ export default function StickyNotes({
                   страницы.
                 </li>
               </ul>
-              <p>
+              <p className="sticky-notes-help-section">
                 <strong>Ограничения</strong>
               </p>
-              <ul>
+              <ul className="sticky-notes-help-list">
                 <li>
                   Записки хранятся только в этом браузере на этом компьютере.
                 </li>
@@ -2580,10 +2654,10 @@ export default function StickyNotes({
               </button>
             </div>
             <div className="sticky-notes-help-body">
-              <p>
+              <p className="sticky-notes-help-section">
                 Будет сохранён zip-архив с заметками всех страниц сайта.
               </p>
-              <ul>
+              <ul className="sticky-notes-help-list">
                 <li>
                   Заметок: <strong>{exportConfirm.noteCount}</strong>
                 </li>
@@ -2603,7 +2677,7 @@ export default function StickyNotes({
                   </strong>
                 </li>
               </ul>
-              <p>
+              <p className="sticky-notes-help-section">
                 Ограничение 10 МБ на вложение не действует: архив сайта
                 сохраняется целиком.
               </p>
@@ -2630,7 +2704,7 @@ export default function StickyNotes({
       {ioMessage && (
         <div
           className={`sticky-notes-toast${
-            ioMessage.kind === 'error' ? ' is-error' : ''
+            ioMessage.kind === 'error' ? ' sticky-is-error' : ''
           }`}
           role="status"
         >
